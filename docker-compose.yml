@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  spine-iot-client:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spine-iot-client
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    restart: always
+    # Static IP assignment if needed, but usually handled by host network or bridge
+    # For now, standard bridge is fine.

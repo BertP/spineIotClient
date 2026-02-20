@@ -1,0 +1,1994 @@
+openapi: 3.0.4
+info:
+  title: SPINE-IoT
+  version: 1.0.0
+  description: >-
+    **A unified approach to energy management for household appliances.**
+
+
+    The SPINE-IoT API provides a standardized interface for integrating Energy
+    Management Systems (EMS) with Energy Smart Appliances (ESA) in compliance
+    with the EN50631 standard. It enables flexible energy scheduling and control
+    of home appliances through a RESTful architecture. The API supports secure
+    authentication via OAuth2, structured device and use case discovery, and
+    dynamic control through binding and subscription mechanisms. The primary use
+    case covered is **Flexible Start for White Goods (FSWG)**, which allows
+    appliances to adjust their power consumption schedules based on energy
+    availability and user preferences.
+
+
+    <br><br>**Upcoming API Availability**
+
+
+    The API is currently not publicly accessible. Access will be granted
+    shortly—please check back soon.
+servers:
+  - url: https://ems.domestic.miele-iot.com/v1
+tags:
+  - name: OAuth 2.0
+    description: >-
+      OAuth2.0 Authorization Code Grant Flow is used to get an access token
+      according to RFC6749. The client needs to use the access token as bearer
+      token in each request to the API.
+  - name: API
+    description: Details on this API itself.
+  - name: DISCOVERY
+    description: Allows to dicover devices and their components and data.
+  - name: FEATURES
+    description: >-
+      Working with features (data). A feature comprises one or more objects of
+      type featureObjType, called featureObjType instances.
+  - name: USECASES
+    description: Use Case information and interfaces.
+  - name: SUBSCRIPTIONS
+    description: Subscribe to an event stream to monitor for changes.
+  - name: BINDINGS
+    description: >-
+      Creation and deletion of bindings. A binding is required to obtain
+      particular permissions to control a (part) of a device.
+  - name: FEATURES/POWERSEQUENCE
+    description: >-
+      The powerSequence concept can model energy consumption over time, together
+      with certain flexibility options (e.g. alternative consumption curves or
+      options to shift a consumption).
+  - name: USECASES
+    description: Use Case information.
+paths:
+  /api:
+    get:
+      summary: Get information on this API.
+      operationId: opGetApi
+      tags:
+        - API
+      responses:
+        '200':
+          description: Information on this API.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/api'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /devices:
+    get:
+      summary: Return array of devices.
+      operationId: opGetDevices
+      description: >-
+        The content depends on the authorization scope (which is also the case
+        for the other paths and commands).
+      tags:
+        - DISCOVERY
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: deviceType
+          schema:
+            type: string
+          description: Type of the device(s)
+      responses:
+        '200':
+          description: List with devices
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/devices'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /entities:
+    get:
+      summary: Return array of entities.
+      operationId: opGetEntities
+      tags:
+        - DISCOVERY
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: deviceType
+          schema:
+            type: string
+          description: Type of the device(s)
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+        - in: query
+          name: entityType
+          schema:
+            type: string
+          description: Type of the entity(s)
+      responses:
+        '200':
+          description: List with entities
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/entities'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /subscriptions:
+    get:
+      summary: Get information on active subscriptions.
+      operationId: opGetSubscriptions
+      tags:
+        - SUBSCRIPTIONS
+      responses:
+        '200':
+          description: List of active subscriptionId.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/subscriptionIdStateList'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+    post:
+      summary: Subscribe to requested data.
+      operationId: opPostSubscriptions
+      tags:
+        - SUBSCRIPTIONS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                callbackUrl:
+                  type: string
+                  format: uri
+                  example: >-
+                    https://subscribingserver.com/receivecallbacks/particularCallback
+                devices:
+                  description: Subscribe for device information
+                  $ref: '#/components/schemas/devicesQuerySubscription'
+                entities:
+                  description: Subscribe for entity information
+                  $ref: '#/components/schemas/entitiesQuerySubscription'
+                features:
+                  description: Subscribe for feature information
+                  $ref: '#/components/schemas/featuresQuerySubscription'
+                usecases:
+                  description: Subscribe for Use Case information
+                  $ref: '#/components/schemas/usecasesQuerySubscription'
+                usecaseInterfaces:
+                  description: Subscribe for Use Case interface
+                  $ref: '#/components/schemas/usecaseInterfacesQuerySubscription'
+              required:
+                - callbackUrl
+      responses:
+        '201':
+          description: Subscription created
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/subscriptionIdState'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      callbacks:
+        coreEvents:
+          '{$request.body#/callbackUrl}':
+            post:
+              requestBody:
+                required: true
+                content:
+                  application/json:
+                    schema:
+                      type: array
+                      items:
+                        oneOf:
+                          - $ref: '#/components/schemas/deviceObjectChange'
+                          - $ref: '#/components/schemas/entityObjectChange'
+                          - $ref: >-
+                              #/components/schemas/featureWithAddressObjectChange
+                          - $ref: >-
+                              #/components/schemas/usecaseWithAddressObjectChange
+              responses:
+                '200':
+                  description: Your server returns this code if it accepts the callback
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+    patch:
+      summary: Renew subscriptions.
+      operationId: opPatchSubscriptions
+      tags:
+        - SUBSCRIPTIONS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/subscriptionRenewAll'
+                - $ref: '#/components/schemas/subscriptionRenewById'
+      responses:
+        '200':
+          description: Subscription(s) renewed.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/subscriptionIdStateList'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+    delete:
+      summary: Delete single or all subscriptions.
+      operationId: opDeleteSubscriptions
+      tags:
+        - SUBSCRIPTIONS
+      parameters:
+        - in: query
+          name: subscriptionId
+          schema:
+            type: string
+          description: Unique identifier of the subscription that shall be deleted.
+        - in: query
+          name: all
+          schema:
+            type: boolean
+          description: If set to true, all subscriptions of the client are deleted.
+      responses:
+        '204':
+          description: Subscription(s) deleted
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /bindings:
+    get:
+      summary: Get information on active bindings.
+      operationId: opGetBindings
+      tags:
+        - BINDINGS
+      responses:
+        '200':
+          description: List of active bindingIds.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/bindingIdStateList'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+    post:
+      summary: Bind to requested features / Use Cases.
+      operationId: opPostBindings
+      tags:
+        - BINDINGS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/bindingRequestFeatures'
+                - $ref: '#/components/schemas/bindingRequestUsecaseInterfaces'
+      responses:
+        '201':
+          description: Binding created
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/bindingIdState'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+    patch:
+      summary: Renew bindings.
+      operationId: opPatchBindings
+      tags:
+        - BINDINGS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/bindingRenewAll'
+                - $ref: '#/components/schemas/bindingRenewById'
+      responses:
+        '200':
+          description: Binding(s) renewed.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/bindingIdStateList'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+    delete:
+      summary: Delete single or all bindings.
+      operationId: opDeleteBindings
+      tags:
+        - BINDINGS
+      parameters:
+        - in: query
+          name: bindingId
+          schema:
+            type: string
+          description: Unique identifier of the binding that shall be deleted.
+        - in: query
+          name: all
+          schema:
+            type: boolean
+          description: If set to true, all bindings of the client are deleted.
+      responses:
+        '204':
+          description: Binding(s) deleted
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /usecases:
+    get:
+      summary: Return array of usecases.
+      operationId: opGetUsecases
+      tags:
+        - USECASES
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+        - in: query
+          name: usecaseName
+          schema:
+            type: string
+          description: SPINE Use Case discovery name.
+        - in: query
+          name: usecaseMajorVersion
+          schema:
+            type: string
+          description: >-
+            Major version of the Use Case. This is part of the URI. If the
+            detailed version is \"1.2.0\", the major version is \"v1\".
+      responses:
+        '200':
+          description: List with Use Case information
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/usecasesWithAddress'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /usecaseInterfaces/{usecaseName}/{usecaseMajorVersion}:
+    get:
+      summary: Get features of a usecase instance
+      operationId: opGetUsecaseInterfaces
+      tags:
+        - USECASES
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+          required: true
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+          required: true
+        - in: path
+          name: usecaseName
+          schema:
+            type: string
+          description: >-
+            SPINE Use Case discovery name. Example: This is
+            'flexibleStartForWhiteGoods' for the Use Case 'Flexible Start for
+            White Goods'.
+          required: true
+        - in: path
+          name: usecaseMajorVersion
+          schema:
+            type: string
+          description: >-
+            Major version of the Use Case. This is part of the URI. If the
+            detailed version is \"1.2.0\", the major version is \"v1\".
+          required: true
+      responses:
+        '200':
+          description: Features of a usecase instance
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/featuresWithAddress'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /features:
+    get:
+      summary: >-
+        Return array of features (array of featureObjType instances with address
+        information).
+      operationId: opGetFeatures
+      tags:
+        - FEATURES
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: deviceType
+          schema:
+            type: string
+          description: Type of the device(s)
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+        - in: query
+          name: entityType
+          schema:
+            type: string
+          description: Type of the entity(s)
+        - in: query
+          name: featureObjType
+          schema:
+            type: string
+          description: Type of the feature objects (featureObjType instances)
+        - in: query
+          name: featureType
+          schema:
+            type: string
+          description: SPINE feature type
+      responses:
+        '200':
+          description: List with feature objects
+          content:
+            application/json;charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/featuresWithAddress'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+    post:
+      summary: Modify features.
+      operationId: opPostFeatures
+      tags:
+        - FEATURES
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/featuresWithAddressModify'
+      responses:
+        '204':
+          description: Modification accepted
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /features/powerSequence:
+    get:
+      summary: >-
+        Return array of powerSequence features (array of powerSequence
+        featureObjType instances with address information).
+      operationId: opGetFeaturesPowerSequence
+      tags:
+        - FEATURES/POWERSEQUENCE
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+        - in: query
+          name: featureType
+          schema:
+            type: string
+          description: SPINE feature type
+        - in: query
+          name: sequenceId
+          schema:
+            type: integer
+            minimum: 0
+          description: Power sequence ID (IDENTIFIER). Must be unique per entity.
+      responses:
+        '200':
+          description: >-
+            Array of powerSequence featureObjType instances with address
+            information.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/powerSequenceData'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /features/powerTimeSlot:
+    get:
+      summary: >-
+        Return array of powerTimeSlot features (array of powerTimeSlot
+        featureObjType instances with address information).
+      operationId: opGetFeaturesPowerTimeSlot
+      tags:
+        - FEATURES/POWERSEQUENCE
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+        - in: query
+          name: featureType
+          schema:
+            type: string
+          description: SPINE feature type
+        - in: query
+          name: sequenceId
+          schema:
+            type: integer
+            minimum: 0
+          description: Power sequence ID (IDENTIFIER). Must be unique per entity.
+        - in: query
+          name: slotNumber
+          schema:
+            type: integer
+            minimum: 0
+          description: Slot ID (IDENTIFIER) of the given sequenceId.
+      responses:
+        '200':
+          description: >-
+            Array of powerTimeSlot featureObjType instances with address
+            information.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/powerTimeSlotData'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /features/powerSequenceNode:
+    get:
+      summary: >-
+        Return array of powerSequenceNode features (array of powerSequenceNode
+        featureObjType instances with address information).
+      operationId: opGetFeaturesPowerSequenceNode
+      tags:
+        - FEATURES/POWERSEQUENCE
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+        - in: query
+          name: featureType
+          schema:
+            type: string
+          description: SPINE feature type
+      responses:
+        '200':
+          description: >-
+            Array of powerSequenceNode featureObjType instances with address
+            information.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/powerSequenceNodeData'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /features/powerSequenceAlternativesRelation:
+    get:
+      summary: >-
+        Return array of powerSequenceAlternativesRelation features (array of
+        powerSequenceAlternativesRelation featureObjType instances with address
+        information).
+      operationId: opGetFeaturesPowerSequenceAlternativesRelation
+      tags:
+        - FEATURES/POWERSEQUENCE
+      parameters:
+        - in: query
+          name: deviceId
+          schema:
+            type: string
+          description: Device ID. Must be unique within this API.
+        - in: query
+          name: entityId
+          schema:
+            type: integer
+            minimum: 0
+          description: Entity ID. Must be unique per device ID within this API.
+        - in: query
+          name: featureType
+          schema:
+            type: string
+          description: SPINE feature type
+        - in: query
+          name: alternativesId
+          schema:
+            type: integer
+            minimum: 0
+          description: Alternatives ID. Must be unique per entity.
+        - in: query
+          name: sequenceId
+          schema:
+            type: integer
+            minimum: 0
+          description: Power sequence ID (IDENTIFIER). Must be unique per entity.
+      responses:
+        '200':
+          description: >-
+            Array of powerSequenceAlternativesRelation featureObjType instances
+            with address information.
+          content:
+            application/json;charset=utf-8:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/powerSequenceAlternativesRelationData'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+  /usecaseInterfaces/flexibleStartForWhiteGoods/v1:
+    post:
+      summary: Modify feature(s) of this Use Case.
+      operationId: opPostUsecaseInterfaces
+      tags:
+        - USECASES
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/uciFswgWithAddressModify'
+      responses:
+        '204':
+          description: Modification accepted
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '500':
+          $ref: '#/components/responses/500'
+      x-operationIdSchema: '#/components/schemas/opGetAPI'
+components:
+  schemas:
+    api:
+      type: object
+      properties:
+        thisVersion:
+          description: Detailed version of this API (e.g. "3.2.12").
+          type: string
+        otherVersions:
+          description: >-
+            Indicates whether the provider may also support one ore more APIs
+            for other versions. This information does not aim at providing a
+            link to such APIs.
+          type: array
+          items:
+            type: string
+      required:
+        - thisVersion
+    devices:
+      description: List of devices
+      type: array
+      items:
+        $ref: '#/components/schemas/device'
+    deviceObjectChange:
+      description: Single \"device\" object
+      properties:
+        change:
+          $ref: '#/components/schemas/endpointNotifyChangeType'
+        device:
+          $ref: '#/components/schemas/device'
+      required:
+        - change
+        - device
+    device:
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        deviceAddress:
+          description: SPINE device adress
+          type: string
+          pattern: d:_(i:[1-9][0-9]*|n:[a-zA-Z0-9-]+)_[^\p{Cc}\p{Cf}\p{Z}]+
+        deviceType:
+          description: Device type
+          type: string
+        entitiesOverview:
+          $ref: '#/components/schemas/entitiesOverview'
+      required:
+        - deviceId
+        - deviceType
+        - entitiesOverview
+    devicesQuerySubscription:
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        deviceType:
+          description: Device type
+          type: string
+    entitiesOverview:
+      description: Overview of available entity properties.
+      type: object
+      properties:
+        entityTypes:
+          description: Available entity types.
+          type: array
+          items:
+            type: string
+    entities:
+      description: List of entities of a device
+      type: array
+      items:
+        $ref: '#/components/schemas/entity'
+    entityObjectChange:
+      description: Single \"entity\" object
+      properties:
+        change:
+          $ref: '#/components/schemas/endpointNotifyChangeType'
+        entity:
+          $ref: '#/components/schemas/entity'
+      required:
+        - change
+        - entity
+    entity:
+      description: >
+        An entity represents a logical or physical component of a device. A
+        device can have multiple entities. Each entity can have sibling entities
+        or parent entities or child entities. The whole tree of entities can be
+        derived with the evaluation of parentEntityId of all entities of a
+        device.
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        parentEntityId:
+          description: >-
+            The parent entity's entity ID. This property SHALL be set if and
+            only if this entity (entityId) has a parent entity.
+          type: integer
+          minimum: 0
+        entityType:
+          description: entity type
+          type: string
+        usecasesOverview:
+          $ref: '#/components/schemas/usecasesOverview'
+        featuresOverview:
+          $ref: '#/components/schemas/featuresOverview'
+      required:
+        - deviceId
+        - entityId
+        - entityType
+        - featuresOverview
+    entitiesQuerySubscription:
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        deviceType:
+          description: Device type
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        entityType:
+          description: Type of the entity(s)
+          type: string
+    usecasesOverview:
+      description: >-
+        List of supported usecases for this device. This property is REQUIRED if
+        a Use Case is accessible via the path /usecaseInterfaces.
+      type: array
+      items:
+        $ref: '#/components/schemas/usecaseOverview'
+    usecaseOverview:
+      type: object
+      properties:
+        name:
+          description: >-
+            SPINE Use Case discovery name. Example: This is
+            'flexibleStartForWhiteGoods' for the Use Case 'Flexible Start for
+            White Goods'.
+          type: string
+        usecaseMajorVersion:
+          description: >-
+            Major version of the Use Case. This is part of the URI. If the
+            detailed version is \"1.2.0\", the major version is \"v1\".
+          type: string
+        actor:
+          description: The actor\'s role name.
+          type: string
+      required:
+        - name
+        - usecaseMajorVersion
+        - actor
+    usecase:
+      type: object
+      properties:
+        name:
+          description: >-
+            SPINE Use Case discovery name. Example: This is
+            'flexibleStartForWhiteGoods' for the Use Case 'Flexible Start for
+            White Goods'.
+          type: string
+        usecaseVersion:
+          description: Detailed version of the Use Case, e.g. \"1.2.0\".
+          type: string
+        usecaseMajorVersion:
+          description: >-
+            Major version of the Use Case. This is part of the URI. If the
+            detailed version is \"1.2.0\", the major version is \"v1\".
+          type: string
+        actor:
+          description: The actor\'s role name.
+          type: string
+        scenarioSupport:
+          description: The numbers of those scenarios that are supported
+          type: array
+          items:
+            type: integer
+            minimum: 0
+        isOnThisEntity:
+          description: >-
+            If true, the entity of this Use Case information hosts the Use Case
+            data. In this case, the property childEntities is not relevant. If
+            isOnThisEntity is false, this Use Case information just serves to
+            announce that one or more existing or potentially upcoming child
+            entities may host Use Case data. In this case, these Use Cases'
+            entities are listed in the property childEntities.
+          type: boolean
+        childEntities:
+          description: See description of isOnThisEntity.
+          type: array
+          items:
+            type: integer
+            minimum: 0
+      required:
+        - name
+        - usecaseVersion
+        - usecaseMajorVersion
+        - actor
+        - scenarioSupport
+        - isOnThisEntity
+        - childEntities
+    usecaseWithAddressObjectChange:
+      description: Single \"usecase\" information object
+      properties:
+        change:
+          $ref: '#/components/schemas/endpointNotifyChangeType'
+        usecase:
+          $ref: '#/components/schemas/usecaseWithAddress'
+      required:
+        - change
+        - usecase
+    usecasesWithAddress:
+      description: List of usecases, encapsulated with address information
+      type: array
+      items:
+        $ref: '#/components/schemas/usecaseWithAddress'
+    usecaseWithAddress:
+      description: A specific usecase information, encapsulated with address information
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        usecase:
+          $ref: '#/components/schemas/usecase'
+      required:
+        - deviceId
+        - entityId
+        - usecase
+    usecasesQuerySubscription:
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        usecaseName:
+          description: SPINE Use Case discovery name.
+          type: string
+        usecaseMajorVersion:
+          description: >-
+            Major version of the Use Case. This is part of the URI. If the
+            detailed version is \"1.2.0\", the major version is \"v1\".
+          type: string
+    usecaseInterfacesQuerySubscription:
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        usecaseName:
+          description: SPINE Use Case discovery name.
+          type: string
+        usecaseMajorVersion:
+          description: >-
+            Major version of the Use Case. This is part of the URI. If the
+            detailed version is \"1.2.0\", the major version is \"v1\".
+          type: string
+        actor:
+          description: >-
+            The actor\'s role name. A Use Case might define several roles
+            providing data. It might also be possible to have both roles on the
+            same device/entity.
+          type: string
+    usecaseInterfacesQueryBinding:
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        usecaseName:
+          description: SPINE Use Case discovery name.
+          type: string
+        usecaseMajorVersion:
+          description: >-
+            Major version of the Use Case. This is part of the URI. If the
+            detailed version is \"1.2.0\", the major version is \"v1\".
+          type: string
+        actor:
+          description: >-
+            The requested actor\'s role name. A Use Case might define several
+            roles providing data. It might also be possible to have both roles
+            on the same device/entity.
+          type: string
+        requester:
+          description: >-
+            Information on the sender of the binding request. Note: The API MAY
+            refuse a binding request if this property is not set (e.g., this
+            might depend on the implementation or requirements of a particular
+            Use Case).
+          type: object
+          properties:
+            actor:
+              description: The requesting actor\'s role name.
+              type: string
+            usecaseVersion:
+              description: >-
+                Detailed version of the Use Case supported by the sender of the
+                binding request, e.g. \"1.2.0\".
+              type: string
+            deviceId:
+              description: >-
+                Device ID of the sender of the binding request. This is only
+                relevant if a Use Case defines that both actors need to provide
+                an API (i.e. if both actors need to provide data and
+                functionality that the respective other actor needs to access).
+              type: string
+            entityId:
+              description: >-
+                Entity ID. This is only relevant if the requester's deviceId
+                property is relevant.
+              type: integer
+              minimum: 0
+          required:
+            - actor
+            - usecaseVersion
+      required:
+        - usecaseName
+        - usecaseMajorVersion
+        - actor
+    usecaseInterfacesWithAddressModify:
+      description: >-
+        Base type to take client data (command) to modify the server's
+        feature(s) according to the respective Use Case at the given address.
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+      required:
+        - deviceId
+        - entityId
+    featuresOverview:
+      description: Overview of available feature properties.
+      type: object
+      properties:
+        featureObjTypes:
+          description: Available feature object types.
+          type: array
+          items:
+            type: string
+        featureTypes:
+          description: Available feature types.
+          type: array
+          items:
+            type: string
+      required:
+        - featureObjTypes
+        - featureTypes
+    featureWithAddressObjectChange:
+      description: Single \"feature\" object
+      properties:
+        change:
+          $ref: '#/components/schemas/endpointNotifyChangeType'
+        feature:
+          $ref: '#/components/schemas/featureWithAddress'
+      required:
+        - change
+        - feature
+    featureModifyCreateReplace:
+      description: >-
+        \"createReplace\" modification of feature object. If the feature object
+        does not exist yet, it will be created. If the feature object already
+        exists, its content will be replaced.
+      properties:
+        createReplace:
+          $ref: '#/components/schemas/oneOfFeatureDef'
+      required:
+        - createReplace
+    featureModifyDelete:
+      description: >-
+        \"delete\" modification of feature object. The feature object is deleted
+        according to the given identifiers.
+      properties:
+        delete:
+          $ref: '#/components/schemas/oneOfFeatureDef'
+      required:
+        - delete
+    featureModifyPatchUnset:
+      description: >-
+        \"patch\" and \"unset\" modification of feature object. \"patch\"
+        selects and identifies a feature object to alter existing values or add
+        optional properties. \"unset\" removes mentioned properties (except
+        identifiers), regardless of the given content.
+      properties:
+        patch:
+          $ref: '#/components/schemas/oneOfFeatureDef'
+        unset:
+          $ref: '#/components/schemas/oneOfFeatureDef'
+      required:
+        - patch
+    featureModifyOneOf:
+      oneOf:
+        - $ref: '#/components/schemas/featureModifyCreateReplace'
+        - $ref: '#/components/schemas/featureModifyDelete'
+        - $ref: '#/components/schemas/featureModifyPatchUnset'
+    featuresWithAddress:
+      description: List of featureObjType instances, encapsulated with address information
+      type: array
+      items:
+        $ref: '#/components/schemas/featureWithAddress'
+    featuresWithAddressModify:
+      description: List of feature object modifications.
+      type: array
+      items:
+        $ref: '#/components/schemas/featureWithAddressModify'
+    featureWithAddressModify:
+      description: >-
+        A specific feature object modification, encapsulated with address
+        information.
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        featureObjType:
+          description: >-
+            Type of the feature object. The feature object type uniquely defines
+            the type of the data property's payload. An entity may contain more
+            than one feature object with a given featureObjType.
+          type: string
+        featureType:
+          description: >-
+            Designator for a basic rule set shared by related feature object
+            types. A SPINE feature type can comprise several feature object
+            types.
+          type: string
+        data:
+          $ref: '#/components/schemas/featureModifyOneOf'
+      required:
+        - deviceId
+        - entityId
+        - featureObjType
+        - featureType
+        - data
+    featureWithAddressBase:
+      description: >-
+        Base type to take a specific feature object, encapsulated with address
+        information. Needs to be derived with extension.
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        featureObjType:
+          description: >-
+            Type of the feature object. The feature object type uniquely defines
+            the type of the data property's payload. An entity may contain more
+            than one feature object with a given featureObjType.
+          type: string
+        featureType:
+          description: >-
+            Designator for a basic rule set shared by related feature object
+            types. On a given entity, a featureType comprises all
+            featureObjType/data instances that are marked with this featureType.
+            A featureObjType/data instance that is marked with a featureType 'A'
+            is different from a featureObjType/data instance that is marked with
+            a featureType 'B'.
+          type: string
+      required:
+        - deviceId
+        - entityId
+        - featureObjType
+        - featureType
+    featureWithAddress:
+      description: >-
+        A specific featureObjType instance, encapsulated with address
+        information.
+      allOf:
+        - $ref: '#/components/schemas/featureWithAddressBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/oneOfFeatureDef'
+          required:
+            - data
+    oneOfFeatureDef:
+      description: Feature object of the given featureObjType.
+      oneOf:
+        - $ref: '#/components/schemas/powerSequenceAlternativesRelation'
+        - $ref: '#/components/schemas/powerSequenceNode'
+        - $ref: '#/components/schemas/powerSequence'
+        - $ref: '#/components/schemas/powerTimeSlot'
+    featuresQueryBindSubsBaseType:
+      type: object
+      properties:
+        deviceId:
+          description: Device ID. Must be unique within this API.
+          type: string
+        deviceType:
+          description: Device type
+          type: string
+        entityId:
+          description: Entity ID. Must be unique per device ID within this API.
+          type: integer
+          minimum: 0
+        entityType:
+          description: Type of the entity(s)
+          type: string
+        featureObjType:
+          description: Type of the feature objects (featureObjType instances)
+          type: string
+        featureType:
+          description: SPINE feature type
+          type: string
+    featuresQuerySubscription:
+      allOf:
+        - $ref: '#/components/schemas/featuresQueryBindSubsBaseType'
+    featuresQueryBinding:
+      allOf:
+        - $ref: '#/components/schemas/featuresQueryBindSubsBaseType'
+    subscriptionIdStateList:
+      description: List of subscriptionIds and state
+      type: array
+      items:
+        $ref: '#/components/schemas/subscriptionIdState'
+    subscriptionIdState:
+      type: object
+      properties:
+        subscriptionId:
+          description: Unique identifier of the subscription.
+          type: string
+          example: weifubh82fg08dh23nhrd2f
+        expires:
+          description: >-
+            The subscription will be released (deleted) by the server at this
+            time. A client can renew this subscription only before this time is
+            reached. If expires is absent, the server SHOULD NOT remove the
+            subscription autonomously.
+          type: string
+          format: date-time
+      required:
+        - subscriptionId
+    subscriptionRenewAll:
+      type: object
+      properties:
+        renewAll:
+          description: Renew all subscriptions.
+          type: boolean
+          enum:
+            - true
+      required:
+        - renewAll
+    subscriptionRenewById:
+      type: object
+      properties:
+        renewSubscriptionId:
+          description: Renew this subscription.
+          type: string
+      required:
+        - renewSubscriptionId
+    bindingRequestFeatures:
+      type: object
+      properties:
+        features:
+          description: Bind to features.
+          $ref: '#/components/schemas/featuresQueryBinding'
+      required:
+        - features
+    bindingRequestUsecaseInterfaces:
+      type: object
+      properties:
+        usecaseInterfaces:
+          description: Bind to usecaseInterfaces.
+          $ref: '#/components/schemas/usecaseInterfacesQueryBinding'
+      required:
+        - usecaseInterfaces
+    bindingIdStateList:
+      description: List of bindingIds and state
+      type: array
+      items:
+        $ref: '#/components/schemas/bindingIdState'
+    bindingIdState:
+      type: object
+      properties:
+        bindingId:
+          description: Unique identifier of the binding.
+          type: string
+          example: engiun308hnv2bhgojejf03
+        expires:
+          description: >-
+            The binding will be released (deleted) by the server at this time. A
+            client can renew this binding only before this time is reached. If
+            expires is absent, the server SHOULD NOT remove the binding
+            autonomously.
+          type: string
+          format: date-time
+      required:
+        - bindingId
+    bindingRenewAll:
+      type: object
+      properties:
+        renewAll:
+          description: Renew all bindings.
+          type: boolean
+          enum:
+            - true
+      required:
+        - renewAll
+    bindingRenewById:
+      type: object
+      properties:
+        renewBindingId:
+          description: Renew this binding.
+          type: string
+      required:
+        - renewBindingId
+    endpointNotifyChangeType:
+      description: >-
+        Describes the kind of the change. The content represents the current
+        value of the added or existing endpoint (\"createReplace\") or the
+        endpoint was deleted (\"delete\").
+      type: string
+      enum:
+        - createReplace
+        - delete
+    error:
+      type: object
+      properties:
+        key:
+          description: Error key
+          type: string
+        description:
+          description: Error semantic description
+          type: string
+    powerSequence:
+      description: Power sequence.
+      type: object
+      properties:
+        sequenceId:
+          description: Power sequence ID (IDENTIFIER). Must be unique per entity.
+          type: integer
+          minimum: 0
+        description:
+          description: Information (on this power sequence) for the user.
+          type: string
+        powerUnit:
+          description: >-
+            Power unit. SHOULD be set. If ommitted, "W" SHALL be assumed as unit
+            for the value implicitly.
+          type: string
+          enum:
+            - W
+          default: W
+        valueSource:
+          description: >-
+            The source of the power/energy values
+            (measured/calculated/empirical). If absent, the source of the
+            forecasted values is undefined.
+          type: string
+          enum:
+            - measuredValue
+            - calculatedValue
+            - empiricalValue
+        state:
+          description: The state of the power sequence.
+          type: string
+          enum:
+            - inactive
+            - scheduled
+            - running
+            - paused
+            - completed
+            - invalid
+        activeSlotNumber:
+          description: >-
+            The currently active powerTimeSlot. If state is running or paused,
+            activeSlotNumber SHALL contain the currently active slot number.
+            Otherwise, activeSlotNumber SHALL be omitted.
+          type: integer
+          minimum: 0
+        sequenceRemoteControllable:
+          description: >-
+            If set to "true", this power sequence is controllable by an energy
+            manager if and only if nodeRemoteControllable of powerSequenceNode
+            is set to "true" as well.
+          type: boolean
+        startTime:
+          description: >-
+            The power sequence will start at this time. Only scheduled and
+            current power sequences have a start time.
+          type: string
+          format: date-time
+        endTime:
+          description: >-
+            The power sequence will end at this time. The value must be greater
+            than startTime. Only scheduled and current power sequences have an
+            end time.
+          type: string
+          format: date-time
+        earliestStartTime:
+          description: >-
+            The earliest possible start time. startTime can not be set to a
+            value lower than earliestStartTime.
+          type: string
+          format: date-time
+        latestEndTime:
+          description: >-
+            The latest possible end time. endTime can not be set to a value
+            greater than latestEndTime.
+          type: string
+          format: date-time
+        isPausable:
+          description: >-
+            If the sequence can be paused by the energy manager, this element
+            SHALL be present and set to true. Otherwise it SHALL be omitted or
+            set to false (default value).
+          type: boolean
+          default: false
+        isStoppable:
+          description: >-
+            If the sequence can be stopped by the energy manager, this element
+            SHALL be present and set to true. Otherwise it SHALL be omitted or
+            set to false (default value)
+          type: boolean
+          default: false
+      required:
+        - sequenceId
+    powerSequenceData:
+      description: powerSequence featureObjType, encapsulated with address information.
+      allOf:
+        - $ref: '#/components/schemas/featureWithAddressBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/powerSequence'
+          required:
+            - data
+    powerSequenceNode:
+      description: >-
+        Information affecting all power sequences. There SHALL NOT be more than
+        one instance per entity.
+      type: object
+      properties:
+        nodeRemoteControllable:
+          description: >-
+            If nodeRemoteControllable is equal to "false", no power sequence is
+            remote controllable, independent from the value of the element
+            "sequenceRemoteControllable". If nodeRemoteControllable is set to
+            "true", it depends on the value of the element
+            "sequenceRemoteControllable" if a specific sequence is remote
+            controllable or not.
+          type: boolean
+        supportsReselection:
+          description: >-
+            If set to "true", the power sequences server does not restrict the
+            number of sequence re-selections by a power sequences client. I.e.
+            within a given "alternatives" group the power sequences client may
+            first choose one sequence, alter the selection by configuring
+            another sequence later on, then alter the selection again, etc.
+            (provided the process rules and data still permit configuration). If
+            supportsReselection is set to "false", on the other hand, the power
+            sequences server permits the power sequences client to select a
+            power sequence of an "alternatives" group only one time.
+          type: boolean
+      required:
+        - nodeRemoteControllable
+        - supportsReselection
+    powerSequenceNodeData:
+      description: powerSequenceNode featureObjType, encapsulated with address information.
+      allOf:
+        - $ref: '#/components/schemas/featureWithAddressBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/powerSequenceNode'
+          required:
+            - data
+    powerSequenceAlternativesRelation:
+      description: >-
+        Each alternatives group comprises power sequences that are alternatives
+        to each other within this group.
+      type: object
+      properties:
+        alternativesId:
+          description: Alternatives ID. Must be unique per entity.
+          type: integer
+          minimum: 0
+        sequenceId:
+          type: array
+          items:
+            description: Power sequence ID that belongs to this alternatives group.
+            type: integer
+            minimum: 0
+      required:
+        - alternativesId
+        - sequenceId
+    powerSequenceAlternativesRelationData:
+      description: >-
+        powerSequenceAlternativesRelation featureObjType, encapsulated with
+        address information.
+      allOf:
+        - $ref: '#/components/schemas/featureWithAddressBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/powerSequenceAlternativesRelation'
+          required:
+            - data
+    powerTimeSlot:
+      description: Power Time Slot - single slot of a Power Sequence.
+      type: object
+      properties:
+        sequenceId:
+          description: Power sequence ID (IDENTIFIER). Must be unique per entity.
+          type: integer
+          minimum: 0
+        slotNumber:
+          description: >-
+            The number of a slot is a SUB IDENTIFIER within powerSequence. The
+            slot numbers within one power sequence shall be assigned according
+            to the chronological order of the slots.
+          type: integer
+          minimum: 0
+        defaultDuration:
+          description: The duration of the slot. The value must be greater than 0 seconds.
+          type: string
+          format: duration
+        description:
+          description: Information for the user on this slot.
+          type: string
+        power:
+          description: >-
+            The anticipated power value. The value is defined as number *
+            10^scale.
+          type: object
+          properties:
+            number:
+              description: Integer significand.
+              type: integer
+            scale:
+              description: Exponent.
+              type: integer
+              default: 0
+        powerMin:
+          description: >-
+            The anticipated minimum power value. The value is defined as number
+            * 10^scale.
+          type: object
+          properties:
+            number:
+              description: Integer significand.
+              type: integer
+            scale:
+              description: Exponent.
+              type: integer
+              default: 0
+        powerMax:
+          description: >-
+            The anticipated maximum power value. The value is defined as number
+            * 10^scale.
+          type: object
+          properties:
+            number:
+              description: Integer significand.
+              type: integer
+            scale:
+              description: Exponent.
+              type: integer
+              default: 0
+      required:
+        - sequenceId
+        - slotNumber
+    powerTimeSlotData:
+      description: powerTimeSlot featureObjType, encapsulated with address information.
+      allOf:
+        - $ref: '#/components/schemas/featureWithAddressBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/powerTimeSlot'
+          required:
+            - data
+    powerSequence-featureType:
+      description: Permitted SPINE featureType values for powerSequence/... instances
+      type: string
+      enum:
+        - PowerSequence
+    scaledNumber:
+      description: 'This defines a value as follows: number * 10^scale'
+      type: object
+      properties:
+        number:
+          description: Integer significand.
+          type: integer
+        scale:
+          description: Exponent.
+          type: integer
+          default: 0
+    uciFswgWithAddressModify:
+      description: >-
+        Client data (command) to modify the server's feature(s) according to
+        this Use Case at the given address.
+      allOf:
+        - $ref: '#/components/schemas/usecaseInterfacesWithAddressModify'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/uciFswgModifyOneOf'
+          required:
+            - data
+    uciFswgModifyOneOf:
+      oneOf:
+        - $ref: '#/components/schemas/uciFswgModifyShiftSelectSequence'
+        - $ref: '#/components/schemas/uciFswgModifyConfigureSequence'
+    uciFswgModifyShiftSelectSequence:
+      properties:
+        shiftSelectSequence:
+          $ref: '#/components/schemas/shiftSelectSequence'
+      required:
+        - shiftSelectSequence
+    shiftSelectSequence:
+      description: Shift/select a power sequence. In both cases a start time must be set.
+      type: object
+      properties:
+        sequenceId:
+          description: Power sequence ID (IDENTIFIER). Must be unique per entity.
+          type: integer
+          minimum: 0
+        startTime:
+          description: >-
+            A new start time for the power sequence. The value must be in the
+            future.
+          type: string
+          format: date-time
+      required:
+        - sequenceId
+        - startTime
+    uciFswgModifyConfigureSequence:
+      properties:
+        configureSequence:
+          $ref: '#/components/schemas/configureSequence'
+      required:
+        - configureSequence
+    configureSequence:
+      description: Pause/resume/stop a current power sequence.
+      type: object
+      properties:
+        sequenceId:
+          description: Power sequence ID (IDENTIFIER). Must be unique per entity.
+          type: integer
+          minimum: 0
+        state:
+          description: The new state of the power sequence.
+          type: string
+          enum:
+            - running
+            - paused
+            - invalid
+      required:
+        - sequenceId
+        - state
+    opGetAPI:
+      type: string
+      description: >-
+        OperationId naming pattern: lowerCamelCase starting with HTTP method
+        (get|post|put|patch|delete)
+      pattern: ^(get|post|put|patch|delete)[A-Z][A-Za-z0-9]*$
+  responses:
+    '400':
+      description: Request malformed
+      content:
+        application/json;charset=utf-8:
+          schema:
+            $ref: '#/components/schemas/error'
+          example:
+            key: id
+            description: The id must be a string
+    '401':
+      description: Unauthorized
+      content:
+        application/json;charset=utf-8:
+          schema:
+            $ref: '#/components/schemas/error'
+          example:
+            key: invalid_token
+            description: The access token expired
+    '403':
+      description: Forbidden - Access has not been granted
+      content:
+        application/json;charset=utf-8:
+          schema:
+            $ref: '#/components/schemas/error'
+          example:
+            key: insufficient_permissions
+            description: Insufficient permissions for the requested data
+    '404':
+      description: Not found
+      content:
+        application/json;charset=utf-8:
+          schema:
+            $ref: '#/components/schemas/error'
+          example:
+            key: not_found
+            description: The requested resource could not be found
+    '429':
+      description: >-
+        The number of requests for a specific endpoint exceeded the quota of the
+        client.
+      content:
+        application/json;charset=utf-8:
+          schema:
+            $ref: '#/components/schemas/error'
+          example:
+            key: too_many_requests
+            description: The client has sent too many requests in a given amount of time.
+    '500':
+      description: Internal server error
+      content:
+        application/json;charset=utf-8:
+          schema:
+            $ref: '#/components/schemas/error'
+          example:
+            key: server_error
+            description: Something went horribly wrong. The error is not on your side.
+  securitySchemes:
+    OAuth2:
+      description: >+
+
+
+        OAuth 2.0 authorization with Miele's identity provider. Use this for
+        applications that require user authorization to access energy management
+        data and control energy-smart appliances.
+
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: >-
+            https://auth.domestic.miele-iot.com/partner/realms/mcs/protocol/openid-connect/auth
+          tokenUrl: >-
+            https://auth.domestic.miele-iot.com/partner/realms/mcs/protocol/openid-connect/token
+          scopes:
+            mcs_energy_management: read/write access to energy management relevant devices resources
+            openid: >-
+              **Required.** This scope must always be requested for OpenID
+              Connect authentication.
+    BearerAuth:
+      description: Bearer token with authorization.
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - OAuth2:
+      - mcs_energy_management
+      - openid
+  - BearerAuth: []
+externalDocs: {}
